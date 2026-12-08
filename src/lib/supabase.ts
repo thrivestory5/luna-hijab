@@ -422,9 +422,9 @@ export async function adminUpsertProduct(
       ...updatePayload,
       raw_name: `${product.sku} ${product.name}`,
       permalink: '#',
-      primary_image: product.primaryImage || 'https://lunahijab.co.id/wp-content/uploads/2026/09/PO-KIANA-1-H-683x1024.png',
-      secondary_image: product.secondaryImage || 'https://lunahijab.co.id/wp-content/uploads/2026/09/PO-KIANA-1-G-683x1024.png',
-      high_res_image: product.highResImage || 'https://lunahijab.co.id/wp-content/uploads/2026/09/PO-KIANA-1-H-scaled.png',
+      primary_image: product.primaryImage || '/images/hijab-1.jpg',
+      secondary_image: product.secondaryImage || '/images/hijab-2.jpg',
+      high_res_image: product.highResImage || '/images/hijab-1.jpg',
       gallery: [],
       color_options: [],
     };
