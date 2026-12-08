@@ -1,6 +1,24 @@
 /// <reference types="vite/client" />
 import { createClient } from '@supabase/supabase-js';
-import { Product, ProductColorOption, ProductGalleryItem } from '../data/products';
+import { PRODUCTS, Product, ProductColorOption, ProductGalleryItem } from '../data/products';
+
+const LOCAL_HIJAB_POOL = [
+  '/images/hijab-1.jpg',
+  '/images/hijab-2.jpg',
+  '/images/hijab-3.jpg',
+  '/images/hijab-4.jpg',
+  '/images/hijab-5.jpg',
+  '/images/hijab-6.jpg',
+  '/images/hijab-7.jpg',
+  '/images/hijab-8.jpg',
+];
+
+function resolveProductImage(url: string | undefined | null, fallback: string): string {
+  if (!url || url.includes('lunahijab.co.id/wp-content')) {
+    return fallback;
+  }
+  return url;
+}
 
 const SUPABASE_URL =
   import.meta.env.VITE_SUPABASE_URL || 'https://ixrlszljnnnlibpeyljd.supabase.co';
@@ -92,25 +110,44 @@ export async function fetchCatalogProducts(): Promise<Product[] | null> {
     return null;
   }
 
-  return (data as DbProductRow[]).map((row) => ({
-    id: Number(row.id),
-    sku: row.sku,
-    rawName: row.raw_name,
-    name: row.name,
-    brand: row.brand,
-    subtitle: row.subtitle,
-    fabric: row.fabric,
-    price: row.price,
-    formattedPrice: row.formatted_price,
-    permalink: row.permalink,
-    primaryImage: row.primary_image,
-    secondaryImage: row.secondary_image,
-    highResImage: row.high_res_image,
-    gallery: Array.isArray(row.gallery) ? row.gallery : [],
-    colorOptions: Array.isArray(row.color_options) ? row.color_options : [],
-    isNew: Boolean(row.is_new),
-    isCoutureReserve: Boolean(row.is_couture_reserve),
-  }));
+  return (data as DbProductRow[]).map((row, idx) => {
+    const localMatch = PRODUCTS.find((p) => p.id === Number(row.id) || p.sku === row.sku);
+    const fallbackPrimary = localMatch?.primaryImage || LOCAL_HIJAB_POOL[idx % LOCAL_HIJAB_POOL.length];
+    const fallbackSecondary =
+      localMatch?.secondaryImage || LOCAL_HIJAB_POOL[(idx + 1) % LOCAL_HIJAB_POOL.length];
+    const rawGallery = Array.isArray(row.gallery) ? row.gallery : [];
+    const gallery = rawGallery.map((g, gIdx) => {
+      const localGalleryImg =
+        localMatch?.gallery?.[gIdx]?.card ||
+        (gIdx === 0 ? fallbackPrimary : LOCAL_HIJAB_POOL[(idx + gIdx) % LOCAL_HIJAB_POOL.length]);
+      return {
+        ...g,
+        card: resolveProductImage(g.card, localGalleryImg),
+        full: resolveProductImage(g.full, localGalleryImg),
+        thumb: resolveProductImage(g.thumb, localGalleryImg),
+      };
+    });
+
+    return {
+      id: Number(row.id),
+      sku: row.sku,
+      rawName: row.raw_name,
+      name: row.name,
+      brand: row.brand,
+      subtitle: row.subtitle,
+      fabric: row.fabric,
+      price: row.price,
+      formattedPrice: row.formatted_price,
+      permalink: row.permalink,
+      primaryImage: resolveProductImage(row.primary_image, fallbackPrimary),
+      secondaryImage: resolveProductImage(row.secondary_image, fallbackSecondary),
+      highResImage: resolveProductImage(row.high_res_image, fallbackPrimary),
+      gallery,
+      colorOptions: Array.isArray(row.color_options) ? row.color_options : [],
+      isNew: Boolean(row.is_new),
+      isCoutureReserve: Boolean(row.is_couture_reserve),
+    };
+  });
 }
 
 export async function createConciergeInquiry(payload: {

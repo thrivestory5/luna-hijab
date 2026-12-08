@@ -114,7 +114,6 @@ const HousePanel: React.FC<HousePanelProps> = ({ house, onChoose }) => {
           key={img}
           src={img}
           alt={`${house.name} Editorial ${idx + 1}`}
-          loading={idx === 0 ? 'eager' : 'lazy'}
           className={`absolute inset-0 w-full h-full object-cover object-center transition-all duration-1000 ease-in-out ${
             idx === activeIdx
               ? 'opacity-100 scale-100 group-hover:scale-105'
